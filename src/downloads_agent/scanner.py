@@ -20,14 +20,39 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from downloads_agent.config import Config
 
 # Track whether Spotlight unavailability warning was shown
 _spotlight_warned = False
+
+# os.scandir() does not retry opendir() on EINTR. On 29 Nov 2026 the weekly cron
+# run blocked for about 43 minutes opening ~/Downloads (the logs do not show why)
+# and then died with EINTR, so an interrupted listing is retried before giving up.
+_LIST_ATTEMPTS = 3
+_LIST_BACKOFF_S = 0.5
+
+
+def _list_entries(directory: Path) -> list[Path]:
+    """List ``directory`` sorted by name, retrying a listing that fails with EINTR.
+
+    The retry covers the whole listing, so an interruption during iteration is
+    retried too. After ``_LIST_ATTEMPTS`` interruptions the error propagates, so
+    a persistent problem still fails loudly instead of looking like an empty folder.
+    """
+    attempt = 0
+    while True:
+        try:
+            return sorted(directory.iterdir())
+        except InterruptedError:
+            attempt += 1
+            if attempt >= _LIST_ATTEMPTS:
+                raise
+            time.sleep(_LIST_BACKOFF_S * attempt)
 
 
 @dataclass
@@ -76,6 +101,7 @@ def _get_spotlight_last_used(path: Path) -> datetime | None:
             capture_output=True,
             text=True,
             timeout=5,
+            check=False,
         )
         raw = result.stdout.strip()
         if raw and raw != "(null)":
@@ -126,9 +152,7 @@ def should_ignore(name: str, is_dir: bool, config: Config) -> bool:
         return True
     if name in config.ignore_names:
         return True
-    if is_dir and name in config.ignore_dirs:
-        return True
-    return False
+    return is_dir and name in config.ignore_dirs
 
 
 def scan(config: Config) -> list[FileInfo]:
@@ -151,10 +175,10 @@ def scan(config: Config) -> list[FileInfo]:
         return []
 
     # Epoch-seconds cutoff: items with last_used older than this are inactive
-    cutoff = datetime.now(timezone.utc).timestamp() - (config.inactive_days * 86400)
+    cutoff = datetime.now(UTC).timestamp() - (config.inactive_days * 86400)
     results: list[FileInfo] = []
 
-    for entry in sorted(downloads.iterdir()):
+    for entry in _list_entries(downloads):
         name = entry.name
         is_dir = entry.is_dir()
 
@@ -171,7 +195,7 @@ def scan(config: Config) -> list[FileInfo]:
 
         # Get last used date
         spotlight_date = _get_spotlight_last_used(entry)
-        mtime = datetime.fromtimestamp(stat_result.st_mtime, tz=timezone.utc)
+        mtime = datetime.fromtimestamp(stat_result.st_mtime, tz=UTC)
 
         if spotlight_date is not None:
             last_used = spotlight_date
@@ -190,14 +214,16 @@ def scan(config: Config) -> list[FileInfo]:
             size = stat_result.st_size
             ext = entry.suffix.lstrip(".").lower()
 
-        results.append(FileInfo(
-            path=entry,
-            name=name,
-            extension=ext,
-            size=size,
-            is_dir=is_dir,
-            last_used=last_used,
-            modification_date=mtime,
-        ))
+        results.append(
+            FileInfo(
+                path=entry,
+                name=name,
+                extension=ext,
+                size=size,
+                is_dir=is_dir,
+                last_used=last_used,
+                modification_date=mtime,
+            )
+        )
 
     return results
