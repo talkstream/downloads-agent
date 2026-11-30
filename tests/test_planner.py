@@ -8,9 +8,13 @@ import pytest
 
 from downloads_agent.config import Config
 from downloads_agent.errors import DownloadsAgentError
-from downloads_agent.planner import build_plan, format_plan, format_size, resolve_collision
-
-from conftest import make_file_info
+from downloads_agent.planner import (
+    build_plan,
+    format_plan,
+    format_size,
+    resolve_collision,
+)
+from tests.conftest import make_file_info
 
 
 def test_build_plan_categorizes_files(default_config: Config) -> None:

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone, timedelta
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,7 @@ def make_file_info(
         last_used_days_old: If provided, sets last_used independently from mod_date.
             Defaults to same as days_old for backward compatibility.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     mod_date = now - timedelta(days=days_old)
     last_used = now - timedelta(days=(last_used_days_old if last_used_days_old is not None else days_old))
     return FileInfo(
@@ -41,7 +42,7 @@ def make_file_info(
 
 
 @pytest.fixture
-def file_info_factory():
+def file_info_factory() -> Callable[..., FileInfo]:
     """Fixture providing make_file_info helper."""
     return make_file_info
 
@@ -77,7 +78,7 @@ def default_config(tmp_path: Path) -> Config:
 def populated_downloads(default_config: Config) -> Config:
     """Config with a populated Downloads directory containing old and new files."""
     downloads = default_config.downloads_dir
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     old_ts = (now - timedelta(days=60)).timestamp()
     new_ts = (now - timedelta(days=5)).timestamp()
 

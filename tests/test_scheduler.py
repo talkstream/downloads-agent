@@ -8,7 +8,13 @@ from unittest.mock import patch
 import pytest
 
 from downloads_agent.errors import DownloadsAgentError
-from downloads_agent.scheduler import install, uninstall, is_installed, CRON_MARKER, _get_current_crontab
+from downloads_agent.scheduler import (
+    CRON_MARKER,
+    _get_current_crontab,
+    install,
+    is_installed,
+    uninstall,
+)
 
 
 def test_install_adds_cron_entry() -> None:
@@ -26,6 +32,7 @@ def test_install_adds_cron_entry() -> None:
 
     assert CRON_MARKER in result
     assert "0 9 * * 0" in result
+    assert installed_content is not None
     assert CRON_MARKER in installed_content
 
 
@@ -44,6 +51,7 @@ def test_install_replaces_existing_entry() -> None:
         install()
 
     # Should have exactly one marker line
+    assert installed_content is not None
     marker_count = installed_content.count(CRON_MARKER)
     assert marker_count == 1
     assert "other job" in installed_content
@@ -63,6 +71,7 @@ def test_uninstall_removes_entry() -> None:
         result = uninstall()
 
     assert result is True
+    assert installed_content is not None
     assert CRON_MARKER not in installed_content
 
 
@@ -111,9 +120,8 @@ def test_get_current_crontab_failure_raises() -> None:
         stdout="",
         stderr="some unexpected error",
     )
-    with patch("downloads_agent.scheduler.subprocess.run", return_value=mock_result):
-        with pytest.raises(DownloadsAgentError, match="Failed to read crontab"):
-            _get_current_crontab()
+    with patch("downloads_agent.scheduler.subprocess.run", return_value=mock_result), pytest.raises(DownloadsAgentError, match="Failed to read crontab"):
+        _get_current_crontab()
 
 
 def test_get_current_crontab_no_crontab() -> None:
@@ -130,6 +138,5 @@ def test_get_current_crontab_no_crontab() -> None:
 
 def test_get_current_crontab_oserror_raises() -> None:
     """_get_current_crontab should raise when crontab binary is missing."""
-    with patch("downloads_agent.scheduler.subprocess.run", side_effect=OSError("not found")):
-        with pytest.raises(DownloadsAgentError, match="crontab command not available"):
-            _get_current_crontab()
+    with patch("downloads_agent.scheduler.subprocess.run", side_effect=OSError("not found")), pytest.raises(DownloadsAgentError, match="crontab command not available"):
+        _get_current_crontab()

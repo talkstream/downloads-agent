@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
-from importlib.resources import files, as_file
+from importlib.resources import as_file, files
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from downloads_agent.errors import ConfigError
-
 
 _DEFAULT_CONFIG_REF = files("downloads_agent") / "data" / "default.yaml"
 USER_CONFIG_DIR = Path.home() / ".downloads-agent"

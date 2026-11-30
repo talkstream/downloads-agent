@@ -46,7 +46,7 @@ def test_classify_directory(default_config: Config) -> None:
 
 def _load_extension_params() -> list[tuple[str, str]]:
     """Load all extensions from default.yaml for parameterized tests."""
-    from importlib.resources import files, as_file
+    from importlib.resources import as_file, files
 
     ref = files("downloads_agent") / "data" / "default.yaml"
     with as_file(ref) as p:
@@ -63,7 +63,7 @@ def _load_extension_params() -> list[tuple[str, str]]:
 
 def _make_default_config() -> Config:
     """Create a Config with all default.yaml categories for parameterized tests."""
-    from importlib.resources import files, as_file
+    from importlib.resources import as_file, files
 
     ref = files("downloads_agent") / "data" / "default.yaml"
     with as_file(ref) as p:

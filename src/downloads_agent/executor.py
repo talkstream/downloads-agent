@@ -22,7 +22,7 @@ import os
 import shutil
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from downloads_agent import __version__
@@ -132,7 +132,7 @@ def execute(plan: MovePlan) -> ExecutionResult:
     acquire_lock()
     try:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now(timezone.utc)
+        timestamp = datetime.now(UTC)
         log_entries: list[dict] = []
         moved = 0
         failed = 0

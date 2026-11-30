@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
-
 from downloads_agent.config import Config
-from downloads_agent.planner import build_plan
 from downloads_agent.executor import execute
+from downloads_agent.planner import build_plan
+from tests.conftest import make_file_info
 
-from conftest import make_file_info
 
-
-def _patch_executor(tmp_path: Path):
+def _patch_executor(tmp_path: Path) -> tuple[Any, ...]:
     """Patch LOCK_DIR, LOCK_FILE, and LOG_DIR for executor tests."""
     lock_dir = tmp_path / ".lock_dir"
     return (

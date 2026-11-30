@@ -198,10 +198,10 @@ def format_plan(plan: MovePlan) -> str:
     within each category are sorted chronologically, and directories
     are listed by size (top 10 shown). Ends with a total summary line.
     """
-    from datetime import datetime  # noqa: F811 — scoped import for clarity
+    from datetime import datetime
 
     lines: list[str] = []
-    lines.append(f"downloads-agent dry run — {datetime.now().strftime('%Y-%m-%d')}")
+    lines.append(f"downloads-agent dry run — {datetime.now().astimezone().strftime('%Y-%m-%d')}")
     lines.append("")
 
     # File categories

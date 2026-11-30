@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from downloads_agent.config import load_config, _deep_merge, Config
+from downloads_agent.config import Config, _deep_merge, load_config
 from downloads_agent.errors import ConfigError
 
 
@@ -230,7 +230,7 @@ def test_load_config_malformed_yaml(tmp_path: Path) -> None:
         load_config(config_path=user_config)
 
 
-def test_config_unknown_key_warning(tmp_path: Path, capsys) -> None:
+def test_config_unknown_key_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Unknown config keys should produce a warning in stderr."""
     user_config = tmp_path / "config.yaml"
     user_config.write_text(yaml.dump({

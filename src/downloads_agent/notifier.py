@@ -28,14 +28,17 @@ def notify(message: str, title: str = "downloads-agent") -> None:
         subprocess.run(
             [
                 "osascript", "-e",
-                "on run argv\n"
-                "display notification (item 1 of argv) "
-                'with title (item 2 of argv) sound name "Glass"\n'
-                "end run",
+                (
+                    "on run argv\n"
+                    "display notification (item 1 of argv) "
+                    'with title (item 2 of argv) sound name "Glass"\n'
+                    "end run"
+                ),
                 message, title,
             ],
             capture_output=True,
             timeout=5,
+            check=False,
         )
     except (subprocess.TimeoutExpired, OSError):
         pass

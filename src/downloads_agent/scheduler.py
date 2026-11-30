@@ -55,6 +55,7 @@ def _get_current_crontab() -> str:
             ["crontab", "-l"],
             capture_output=True,
             text=True,
+            check=False,
         )
         if result.returncode == 0:
             return result.stdout

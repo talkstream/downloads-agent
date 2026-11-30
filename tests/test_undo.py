@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 
 from downloads_agent.errors import DownloadsAgentError
-from downloads_agent.undo import undo, list_runs, _cleanup_empty_dirs
+from downloads_agent.undo import _cleanup_empty_dirs, list_runs, undo
 
 
 def _create_log(log_dir: Path, name: str, operations: list[dict]) -> Path:
@@ -26,7 +27,7 @@ def _create_log(log_dir: Path, name: str, operations: list[dict]) -> Path:
     return log_path
 
 
-def _patch_undo(tmp_path: Path):
+def _patch_undo(tmp_path: Path) -> tuple[Any, ...]:
     """Patch LOG_DIR and lock for undo tests."""
     log_dir = tmp_path / "logs"
     lock_dir = tmp_path / "lock_dir"
@@ -104,9 +105,8 @@ def test_undo_missing_log(tmp_path: Path) -> None:
     log_dir.mkdir(parents=True)
 
     p1, p2, p3 = _patch_undo(tmp_path)
-    with p1, p2, p3:
-        with pytest.raises(DownloadsAgentError, match="No transaction logs found"):
-            undo()
+    with p1, p2, p3, pytest.raises(DownloadsAgentError, match="No transaction logs found"):
+        undo()
 
 
 def test_undo_cleans_empty_dirs(tmp_path: Path) -> None:
@@ -148,17 +148,15 @@ def test_list_runs(tmp_path: Path) -> None:
 def test_undo_invalid_run_id(tmp_path: Path) -> None:
     """Undo should reject run_id with path traversal."""
     p1, p2, p3 = _patch_undo(tmp_path)
-    with p1, p2, p3:
-        with pytest.raises(DownloadsAgentError, match="Invalid run ID format"):
-            undo("../../../etc/passwd")
+    with p1, p2, p3, pytest.raises(DownloadsAgentError, match="Invalid run ID format"):
+        undo("../../../etc/passwd")
 
 
 def test_undo_invalid_run_id_special_chars(tmp_path: Path) -> None:
     """Undo should reject run_id with special characters."""
     p1, p2, p3 = _patch_undo(tmp_path)
-    with p1, p2, p3:
-        with pytest.raises(DownloadsAgentError, match="Invalid run ID format"):
-            undo("foo; rm -rf /")
+    with p1, p2, p3, pytest.raises(DownloadsAgentError, match="Invalid run ID format"):
+        undo("foo; rm -rf /")
 
 
 def test_cleanup_empty_dirs_respects_stop_at(tmp_path: Path) -> None:
@@ -210,9 +208,8 @@ def test_undo_malformed_json_log(tmp_path: Path) -> None:
     log_path.write_text("{invalid json!!!")
 
     p1, p2, p3 = _patch_undo(tmp_path)
-    with p1, p2, p3:
-        with pytest.raises(DownloadsAgentError, match="corrupt"):
-            undo("2026-01-01_090000")
+    with p1, p2, p3, pytest.raises(DownloadsAgentError, match="corrupt"):
+        undo("2026-01-01_090000")
 
 
 def test_undo_missing_operations_key(tmp_path: Path) -> None:
@@ -223,9 +220,8 @@ def test_undo_missing_operations_key(tmp_path: Path) -> None:
     log_path.write_text(json.dumps({"timestamp": "2026-01-01T00:00:00"}))
 
     p1, p2, p3 = _patch_undo(tmp_path)
-    with p1, p2, p3:
-        with pytest.raises(DownloadsAgentError, match="missing 'operations'"):
-            undo("2026-01-01_090000")
+    with p1, p2, p3, pytest.raises(DownloadsAgentError, match="missing 'operations'"):
+        undo("2026-01-01_090000")
 
 
 def test_undo_destination_already_deleted(tmp_path: Path) -> None:

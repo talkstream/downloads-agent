@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import patch
 
 from downloads_agent.config import Config
@@ -11,7 +12,7 @@ from downloads_agent.scanner import scan
 from downloads_agent.undo import undo
 
 
-def test_full_cycle(populated_downloads: Config, tmp_path) -> None:
+def test_full_cycle(populated_downloads: Config, tmp_path: Path) -> None:
     """Populate Downloads → scan → plan → execute → verify → undo → verify restored."""
     config = populated_downloads
     downloads = config.downloads_dir
