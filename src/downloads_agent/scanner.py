@@ -47,7 +47,10 @@ def _list_entries(directory: Path) -> list[Path]:
     attempt = 0
     while True:
         try:
-            return sorted(directory.iterdir())
+            # os.scandir directly, not Path.iterdir(): before Python 3.13 iterdir() lists
+            # through os.listdir, and one boundary keeps the behaviour the same everywhere
+            with os.scandir(directory) as entries:
+                return sorted(Path(entry.path) for entry in entries)
         except InterruptedError:
             attempt += 1
             if attempt >= _LIST_ATTEMPTS:
